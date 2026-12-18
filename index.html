@@ -44,21 +44,15 @@
   <p class="hint">Toque no convênio que a pessoa falou.</p>
 </section>
 
-<section id="secCart" class="hide">
-  <h2>3. Carteirinha</h2>
-  <button class="say big" id="btnCart" style="margin-bottom:10px"></button>
-  <div class="grid" id="cores"></div>
-</section>
-
 <section id="secDoc" class="hide">
-  <h2>4. Documentos</h2>
+  <h2>3. Documentos</h2>
   <button class="say big" id="btnDoc" style="margin-bottom:10px"></button>
   <div class="grid" id="docs"></div>
   <p class="hint">Toque em cada documento quando a pessoa enviar.</p>
 </section>
 
 <section>
-  <h2>5. Pronto-socorro: especialidade</h2>
+  <h2>4. Pronto-socorro: especialidade</h2>
   <button class="say big" data-say="Para qual especialidade? Clínico médico ou ortopedia?" style="margin-bottom:10px">🔊 Falar: “Clínico médico ou ortopedia?”</button>
   <div class="grid" id="esps"></div>
   <div id="boxMotivo" class="hide" style="margin-top:12px">
@@ -88,12 +82,10 @@
 <script>
 (function(){
   var CONVENIOS=["Amil","Bradesco","Sul América","Unimed","Alice","Outro"];
-  var CORES={"Bradesco":["Vermelha","Cinza"],"Unimed":["Verde","Cinza"]};  // só estes convênios perguntam a cor da carteirinha
-  var COM_COR=Object.keys(CORES);
   var FRASES=["Um momento, por favor.","Pode repetir, por favor?","Estou com a voz comprometida, vou falar por este aplicativo.","Pode me passar o CPF?","Pode me passar o nome completo?","Pode me passar um telefone para contato?","Obrigado, tenha um ótimo dia!"];
   var ESPS=["Clínico médico","Ortopedia"];
   var MOTIVOS=["Queda","Torção","Dor","Suspeita de fratura","Batida de cabeça","Outro"];
-  var st={conv:"",cor:"",esp:"",motivo:"",docs:{}};
+  var st={conv:"",esp:"",motivo:"",docs:{}};
   var $=function(id){return document.getElementById(id)};
 
   function saudacao(){
@@ -126,16 +118,7 @@
       b.onclick=function(){fn(x)};cont.appendChild(b);
     });
   }
-  function renderConv(){botoes($("convenios"),CONVENIOS,function(x){st.conv=x;if(COM_COR.indexOf(x)<0)st.cor="";st.docs={};render()},function(){return st.conv})}
-  function renderCor(){
-    var mostra=COM_COR.indexOf(st.conv)>=0;
-    $("secCart").classList.toggle("hide",!mostra);
-    var cs=CORES[st.conv]||[];
-    var frase="A sua carteirinha é "+cs.join(" ou ").toLowerCase()+"?";
-    $("btnCart").textContent="🔊 Falar: “"+frase+"”";
-    $("btnCart").onclick=function(){falar(frase)};
-    botoes($("cores"),cs,function(x){st.cor=x;render()},function(){return st.cor});
-  }
+  function renderConv(){botoes($("convenios"),CONVENIOS,function(x){st.conv=x;st.docs={};render()},function(){return st.conv})}
   function listaDocs(){return st.conv==="Amil"?["Documento com foto"]:["Carteirinha","Documento com foto"]}
   function renderDoc(){
     $("secDoc").classList.toggle("hide",!st.conv);
@@ -163,7 +146,7 @@
     $("motivoOutro").classList.toggle("hide",!(orto&&st.motivo==="Outro"));
     $("alerta").classList.toggle("hide",st.motivo!=="Batida de cabeça");
   }
-  function render(){renderConv();renderCor();renderDoc();renderEsp()}
+  function render(){renderConv();renderDoc();renderEsp()}
 
   // eventos
   $("btnSaudacao").onclick=function(){falar(saudacao())};
@@ -173,7 +156,7 @@
   $("livre").addEventListener("keydown",function(e){if(e.key==="Enter")$("btnLivre").click()});
   $("motivoOutro").addEventListener("input",render);
   $("btnNovo").onclick=function(){
-    st={conv:"",cor:"",esp:"",motivo:"",docs:{}};$("motivoOutro").value="";
+    st={conv:"",esp:"",motivo:"",docs:{}};$("motivoOutro").value="";
     speechSynthesis&&speechSynthesis.cancel();render();window.scrollTo({top:0,behavior:"smooth"});
   };
 
