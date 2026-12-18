@@ -52,8 +52,15 @@
   <div class="grid" id="cores"></div>
 </section>
 
+<section id="secDoc" class="hide">
+  <h2>4. Documentos</h2>
+  <button class="say big" id="btnDoc" style="margin-bottom:10px"></button>
+  <div class="grid" id="docs"></div>
+  <p class="hint">Toque em cada documento quando a pessoa enviar.</p>
+</section>
+
 <section>
-  <h2>4. Pronto-socorro: especialidade</h2>
+  <h2>5. Pronto-socorro: especialidade</h2>
   <button class="say big" data-say="Para qual especialidade? Clínico médico ou ortopedia?" style="margin-bottom:10px">🔊 Falar: “Clínico médico ou ortopedia?”</button>
   <div class="grid" id="esps"></div>
   <div id="boxMotivo" class="hide" style="margin-top:12px">
@@ -67,7 +74,7 @@
 </section>
 
 <section>
-  <h2>5. Dados do atendimento</h2>
+  <h2>6. Dados do atendimento</h2>
   <div class="row">
     <div><label for="nome">Nome</label><input id="nome" autocomplete="off"></div>
     <div><label for="tel">Telefone</label><input id="tel" inputmode="tel" autocomplete="off"></div>
@@ -113,7 +120,7 @@
   var KEY="atend-amil-hist-v1";
   var ESPS=["Clínico médico","Ortopedia"];
   var MOTIVOS=["Queda","Torção","Dor","Suspeita de fratura","Batida de cabeça","Outro"];
-  var st={conv:"",cor:"",esp:"",motivo:""};
+  var st={conv:"",cor:"",esp:"",motivo:"",docs:{}};
   var $=function(id){return document.getElementById(id)};
 
   function saudacao(){
@@ -146,7 +153,7 @@
       b.onclick=function(){fn(x)};cont.appendChild(b);
     });
   }
-  function renderConv(){botoes($("convenios"),CONVENIOS,function(x){st.conv=x;if(COM_COR.indexOf(x)<0)st.cor="";render()},function(){return st.conv})}
+  function renderConv(){botoes($("convenios"),CONVENIOS,function(x){st.conv=x;if(COM_COR.indexOf(x)<0)st.cor="";st.docs={};render()},function(){return st.conv})}
   function renderCor(){
     var mostra=COM_COR.indexOf(st.conv)>=0;
     $("secCart").classList.toggle("hide",!mostra);
@@ -155,6 +162,21 @@
     $("btnCart").textContent="🔊 Falar: “"+frase+"”";
     $("btnCart").onclick=function(){falar(frase)};
     botoes($("cores"),cs,function(x){st.cor=x;render()},function(){return st.cor});
+  }
+  function listaDocs(){return st.conv==="Amil"?["Documento com foto"]:["Carteirinha","Documento com foto"]}
+  function renderDoc(){
+    $("secDoc").classList.toggle("hide",!st.conv);
+    if(!st.conv)return;
+    var ds=listaDocs();
+    var frase=st.conv==="Amil"?"Preciso do seu documento com foto, que aí eu faço a busca no sistema.":"Preciso da sua carteirinha e do seu documento com foto, por favor.";
+    $("btnDoc").textContent="🔊 Falar: “"+frase+"”";
+    $("btnDoc").onclick=function(){falar(frase)};
+    var c=$("docs");c.innerHTML="";
+    ds.forEach(function(d){
+      var b=document.createElement("button");b.textContent=(st.docs[d]?"✅ ":"⬜ ")+d+(st.docs[d]?" recebido":"");
+      if(st.docs[d])b.classList.add("sel");
+      b.onclick=function(){st.docs[d]=!st.docs[d];render()};c.appendChild(b);
+    });
   }
   function renderEsp(){
     botoes($("esps"),ESPS,function(x){st.esp=x;if(x!=="Ortopedia")st.motivo="";render()},function(){return st.esp});
@@ -174,6 +196,7 @@
     l.push("Data/hora: "+new Date().toLocaleString("pt-BR"));
     l.push("Convênio: "+(st.conv||"—"));
     if(COM_COR.indexOf(st.conv)>=0)l.push("Carteirinha: "+(st.cor||"—"));
+    if(st.conv)l.push("Documentos: "+listaDocs().map(function(d){return d+(st.docs[d]?" ✔":" (pendente)")}).join(", "));
     l.push("Especialidade: "+(st.esp||"—"));
     if(st.motivo)l.push("Motivo: "+motivoTxt()+(st.motivo==="Batida de cabeça"?" (encaminhado ao clínico médico)":""));
     l.push("Nome: "+($("nome").value.trim()||"—"));
@@ -181,7 +204,7 @@
     if($("obs").value.trim())l.push("Obs.: "+$("obs").value.trim());
     return l.join("\n");
   }
-  function render(){renderConv();renderCor();renderEsp();$("resumo").textContent=resumo()}
+  function render(){renderConv();renderCor();renderDoc();renderEsp();$("resumo").textContent=resumo()}
 
   // eventos
   $("btnSaudacao").onclick=function(){falar(saudacao())};
@@ -209,7 +232,7 @@
   $("btnSalvar").onclick=function(){
     var h=lerHist();h.push({d:hoje(),t:resumo()});
     try{localStorage.setItem(KEY,JSON.stringify(h))}catch(e){}
-    st={conv:"",cor:"",esp:"",motivo:""};["nome","tel","obs","motivoOutro"].forEach(function(id){$(id).value=""});
+    st={conv:"",cor:"",esp:"",motivo:"",docs:{}};["nome","tel","obs","motivoOutro"].forEach(function(id){$(id).value=""});
     render();renderHist();toast("Salvo!");window.scrollTo({top:0,behavior:"smooth"});
   };
   $("btnLimpar").onclick=function(){if(confirm("Apagar o histórico salvo neste aparelho?")){localStorage.removeItem(KEY);renderHist()}};
