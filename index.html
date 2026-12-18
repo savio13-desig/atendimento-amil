@@ -48,7 +48,7 @@
 
 <section id="secCart" class="hide">
   <h2>3. Carteirinha</h2>
-  <button class="say big" data-say="A sua carteirinha é branca ou cinza?" style="margin-bottom:10px">🔊 Falar: “A sua carteirinha é branca ou cinza?”</button>
+  <button class="say big" id="btnCart" style="margin-bottom:10px"></button>
   <div class="grid" id="cores"></div>
 </section>
 
@@ -107,8 +107,8 @@
 <script>
 (function(){
   var CONVENIOS=["Amil","Bradesco","Sul América","Unimed","Alice","Outro"];
-  var COM_COR=["Amil","Bradesco"];            // convênios em que se pergunta a cor da carteirinha
-  var CORES=["Branca","Cinza"];
+  var CORES={"Bradesco":["Vermelha","Cinza"],"Unimed":["Verde","Cinza"]};  // só estes convênios perguntam a cor da carteirinha
+  var COM_COR=Object.keys(CORES);
   var FRASES=["Um momento, por favor.","Pode repetir, por favor?","Estou com a voz comprometida, vou falar por este aplicativo.","Pode me passar o CPF?","Pode me passar o nome completo?","Pode me passar um telefone para contato?","Obrigado, tenha um ótimo dia!"];
   var KEY="atend-amil-hist-v1";
   var ESPS=["Clínico médico","Ortopedia"];
@@ -150,7 +150,11 @@
   function renderCor(){
     var mostra=COM_COR.indexOf(st.conv)>=0;
     $("secCart").classList.toggle("hide",!mostra);
-    botoes($("cores"),CORES,function(x){st.cor=x;render()},function(){return st.cor});
+    var cs=CORES[st.conv]||[];
+    var frase="A sua carteirinha é "+cs.join(" ou ").toLowerCase()+"?";
+    $("btnCart").textContent="🔊 Falar: “"+frase+"”";
+    $("btnCart").onclick=function(){falar(frase)};
+    botoes($("cores"),cs,function(x){st.cor=x;render()},function(){return st.cor});
   }
   function renderEsp(){
     botoes($("esps"),ESPS,function(x){st.esp=x;if(x!=="Ortopedia")st.motivo="";render()},function(){return st.esp});
