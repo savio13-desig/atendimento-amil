@@ -24,8 +24,6 @@
   .row{display:flex;gap:10px;flex-wrap:wrap}
   .row>*{flex:1}
   .hint{color:var(--mut);font-size:.82rem;margin:8px 0 0}
-  #resumo{white-space:pre-wrap;background:#0b1220;border:1px dashed var(--line);border-radius:10px;padding:12px;font-size:.95rem}
-  .hist div{border-bottom:1px solid var(--line);padding:8px 0;font-size:.88rem;white-space:pre-wrap}
   .hide{display:none}
   .toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--ok);color:#04210f;padding:10px 18px;border-radius:999px;font-weight:700;opacity:0;transition:.2s;pointer-events:none}
   .toast.on{opacity:1}
@@ -74,17 +72,6 @@
 </section>
 
 <section>
-  <h2>6. Dados do atendimento</h2>
-  <div class="row">
-    <div><label for="nome">Nome</label><input id="nome" autocomplete="off"></div>
-    <div><label for="tel">Telefone</label><input id="tel" inputmode="tel" autocomplete="off"></div>
-  </div>
-  <label for="obs">Observações</label>
-  <textarea id="obs"></textarea>
-  <p class="hint">Tudo fica só neste aparelho (nada é enviado a servidor).</p>
-</section>
-
-<section>
   <h2>Frases rápidas (toque para falar)</h2>
   <div class="grid" id="frases"></div>
   <label for="livre">Digitar e falar</label>
@@ -94,20 +81,7 @@
   </div>
 </section>
 
-<section>
-  <h2>Resumo</h2>
-  <div id="resumo"></div>
-  <div class="row" style="margin-top:10px">
-    <button id="btnCopiar">📋 Copiar</button>
-    <button id="btnSalvar">💾 Salvar e novo atendimento</button>
-  </div>
-</section>
-
-<section>
-  <h2>Atendimentos de hoje</h2>
-  <div class="hist" id="hist"></div>
-  <button id="btnLimpar" style="margin-top:10px">🗑️ Limpar histórico</button>
-</section>
+<button id="btnNovo" class="big">🔄 Novo atendimento (limpar tela)</button>
 
 <div class="toast" id="toast"></div>
 
@@ -117,7 +91,6 @@
   var CORES={"Bradesco":["Vermelha","Cinza"],"Unimed":["Verde","Cinza"]};  // só estes convênios perguntam a cor da carteirinha
   var COM_COR=Object.keys(CORES);
   var FRASES=["Um momento, por favor.","Pode repetir, por favor?","Estou com a voz comprometida, vou falar por este aplicativo.","Pode me passar o CPF?","Pode me passar o nome completo?","Pode me passar um telefone para contato?","Obrigado, tenha um ótimo dia!"];
-  var KEY="atend-amil-hist-v1";
   var ESPS=["Clínico médico","Ortopedia"];
   var MOTIVOS=["Queda","Torção","Dor","Suspeita de fratura","Batida de cabeça","Outro"];
   var st={conv:"",cor:"",esp:"",motivo:"",docs:{}};
@@ -190,21 +163,7 @@
     $("motivoOutro").classList.toggle("hide",!(orto&&st.motivo==="Outro"));
     $("alerta").classList.toggle("hide",st.motivo!=="Batida de cabeça");
   }
-  function motivoTxt(){return st.motivo==="Outro"?($("motivoOutro").value.trim()||"Outro"):st.motivo}
-  function resumo(){
-    var l=[];
-    l.push("Data/hora: "+new Date().toLocaleString("pt-BR"));
-    l.push("Convênio: "+(st.conv||"—"));
-    if(COM_COR.indexOf(st.conv)>=0)l.push("Carteirinha: "+(st.cor||"—"));
-    if(st.conv)l.push("Documentos: "+listaDocs().map(function(d){return d+(st.docs[d]?" ✔":" (pendente)")}).join(", "));
-    l.push("Especialidade: "+(st.esp||"—"));
-    if(st.motivo)l.push("Motivo: "+motivoTxt()+(st.motivo==="Batida de cabeça"?" (encaminhado ao clínico médico)":""));
-    l.push("Nome: "+($("nome").value.trim()||"—"));
-    l.push("Telefone: "+($("tel").value.trim()||"—"));
-    if($("obs").value.trim())l.push("Obs.: "+$("obs").value.trim());
-    return l.join("\n");
-  }
-  function render(){renderConv();renderCor();renderDoc();renderEsp();$("resumo").textContent=resumo()}
+  function render(){renderConv();renderCor();renderDoc();renderEsp()}
 
   // eventos
   $("btnSaudacao").onclick=function(){falar(saudacao())};
@@ -212,32 +171,13 @@
   FRASES.forEach(function(f){var b=document.createElement("button");b.className="say";b.textContent="🔊 "+f;b.onclick=function(){falar(f)};$("frases").appendChild(b)});
   $("btnLivre").onclick=function(){var t=$("livre").value.trim();if(t)falar(t)};
   $("livre").addEventListener("keydown",function(e){if(e.key==="Enter")$("btnLivre").click()});
-  ["nome","tel","obs","motivoOutro"].forEach(function(id){$(id).addEventListener("input",render)});
-
-  $("btnCopiar").onclick=function(){
-    var t=resumo();
-    (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){toast("Copiado!")},function(){
-      var a=document.createElement("textarea");a.value=t;document.body.appendChild(a);a.select();document.execCommand("copy");a.remove();toast("Copiado!");
-    });
+  $("motivoOutro").addEventListener("input",render);
+  $("btnNovo").onclick=function(){
+    st={conv:"",cor:"",esp:"",motivo:"",docs:{}};$("motivoOutro").value="";
+    speechSynthesis&&speechSynthesis.cancel();render();window.scrollTo({top:0,behavior:"smooth"});
   };
 
-  function lerHist(){try{return JSON.parse(localStorage.getItem(KEY))||[]}catch(e){return[]}}
-  function hoje(){return new Date().toLocaleDateString("pt-BR")}
-  function renderHist(){
-    var h=lerHist().filter(function(x){return x.d===hoje()});
-    $("hist").innerHTML="";
-    if(!h.length){$("hist").textContent="Nenhum atendimento salvo hoje.";return}
-    h.slice().reverse().forEach(function(x){var d=document.createElement("div");d.textContent=x.t;$("hist").appendChild(d)});
-  }
-  $("btnSalvar").onclick=function(){
-    var h=lerHist();h.push({d:hoje(),t:resumo()});
-    try{localStorage.setItem(KEY,JSON.stringify(h))}catch(e){}
-    st={conv:"",cor:"",esp:"",motivo:"",docs:{}};["nome","tel","obs","motivoOutro"].forEach(function(id){$(id).value=""});
-    render();renderHist();toast("Salvo!");window.scrollTo({top:0,behavior:"smooth"});
-  };
-  $("btnLimpar").onclick=function(){if(confirm("Apagar o histórico salvo neste aparelho?")){localStorage.removeItem(KEY);renderHist()}};
-
-  render();renderHist();
+  render();
 })();
 </script>
 </body>
