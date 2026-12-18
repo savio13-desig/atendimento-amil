@@ -25,12 +25,19 @@
   .row>*{flex:1}
   .hint{color:var(--mut);font-size:.82rem;margin:8px 0 0}
   .hide{display:none}
+  #telaCliente{background:#fff;color:#0f172a;border-radius:14px;padding:18px;font-size:1.7rem;font-weight:700;line-height:1.25;text-align:center;min-height:96px;display:flex;align-items:center;justify-content:center}
+  #telaCliente.vazio{color:#64748b;font-size:1rem;font-weight:400}
   .toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--ok);color:#04210f;padding:10px 18px;border-radius:999px;font-weight:700;opacity:0;transition:.2s;pointer-events:none}
   .toast.on{opacity:1}
 </style>
 </head>
 <body>
 <h1>Atendimento – coleta de informações</h1>
+
+<section>
+  <h2>Tela para o cliente (texto grande + Libras)</h2>
+  <div id="telaCliente" class="vazio">Toque em uma frase abaixo: ela aparece aqui em letras grandes. Para Libras, toque no ícone azul de mãos (canto da tela).</div>
+</section>
 
 <section>
   <h2>1. Saudação</h2>
@@ -100,7 +107,12 @@
     voz=vs.find(function(v){return /pt-BR/i.test(v.lang)})||vs.find(function(v){return /^pt/i.test(v.lang)})||null;
   }
   if("speechSynthesis" in window){escolheVoz();speechSynthesis.onvoiceschanged=escolheVoz}
+  function mostra(t){
+    var el=$("telaCliente");el.textContent=t;el.classList.remove("vazio");
+    try{if(window.plugin&&window.plugin.player&&window.plugin.player.translate)window.plugin.player.translate(t)}catch(e){}
+  }
   function falar(t){
+    mostra(t);
     if(!("speechSynthesis" in window)){toast("Este navegador não fala em voz alta");return}
     speechSynthesis.cancel();
     var u=new SpeechSynthesisUtterance(t);
@@ -126,7 +138,7 @@
     var ds=listaDocs();
     var frase=st.conv==="Amil"?"Preciso do seu documento com foto, que aí eu faço a busca no sistema.":"Preciso da sua carteirinha e do seu documento com foto, por favor.";
     $("btnDoc").textContent="🔊 Falar: “"+frase+"”";
-    $("btnDoc").onclick=function(){falar(frase)};
+    $("btnDoc").dataset.fala=frase;$("btnDoc").onclick=function(){falar(frase)};
     var c=$("docs");c.innerHTML="";
     ds.forEach(function(d){
       var b=document.createElement("button");b.textContent=(st.docs[d]?"✅ ":"⬜ ")+d+(st.docs[d]?" recebido":"");
@@ -149,9 +161,16 @@
   function render(){renderConv();renderDoc();renderEsp()}
 
   // eventos
+  $("btnSaudacao").dataset.fala=saudacao();
   $("btnSaudacao").onclick=function(){falar(saudacao())};
   document.querySelectorAll("[data-say]").forEach(function(b){b.onclick=function(){falar(b.dataset.say)}});
-  FRASES.forEach(function(f){var b=document.createElement("button");b.className="say";b.textContent="🔊 "+f;b.onclick=function(){falar(f)};$("frases").appendChild(b)});
+  FRASES.forEach(function(f){var b=document.createElement("button");b.className="say";b.dataset.fala=f;b.textContent="🔊 "+f;b.onclick=function(){falar(f)};$("frases").appendChild(b)});
+  // mostra o texto grande já no toque (o VLibras intercepta o clique quando está ativo)
+  document.addEventListener("pointerdown",function(e){
+    var b=e.target.closest&&e.target.closest("button");if(!b)return;
+    if(b.id==="btnLivre"){var v=$("livre").value.trim();if(v)mostra(v);return}
+    var t=b.dataset.fala||b.dataset.say;if(t)mostra(t);
+  },true);
   $("btnLivre").onclick=function(){var t=$("livre").value.trim();if(t)falar(t)};
   $("livre").addEventListener("keydown",function(e){if(e.key==="Enter")$("btnLivre").click()});
   $("motivoOutro").addEventListener("input",render);
@@ -163,5 +182,13 @@
   render();
 })();
 </script>
+
+<!-- VLibras: tradutor oficial de Português para Libras (governo federal) -->
+<div vw class="enabled">
+  <div vw-access-button class="active"></div>
+  <div vw-plugin-wrapper><div class="vw-plugin-top-wrapper"></div></div>
+</div>
+<script src="https://vlibras.gov.br/app/vlibras-plugin.js"></script>
+<script>new window.VLibras.Widget("https://vlibras.gov.br/app");</script>
 </body>
 </html>
